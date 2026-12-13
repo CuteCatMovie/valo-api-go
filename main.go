@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"net"
 )
 
 func main() {
@@ -11,6 +12,10 @@ func main() {
 	http.HandleFunc("GET /skins", skinsHandler)
 	http.HandleFunc("GET /skins/{id}", skinHandler)
 
-	log.Println("listening on :8080")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	ln, err := net.Listen("tcp", ":8080")
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("listening on %s", ln.Addr())
+	log.Fatal(http.Serve(ln, nil))
 }
