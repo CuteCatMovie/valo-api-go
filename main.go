@@ -2,11 +2,22 @@ package main
 
 import (
 	"log"
-	"net/http"
 	"net"
+	"net/http"
 )
 
 func main() {
+	db, err := openDB()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+	log.Println("connected to mysql")
+	skins, err := fetchSkins(db)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("%d件読み込んだ: %+v", len(skins), skins)
 	http.HandleFunc("GET /", rootHandler)
 	http.HandleFunc("GET /health", healthHandler)
 	http.HandleFunc("GET /skins", skinsHandler)

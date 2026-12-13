@@ -3,6 +3,7 @@ package main
 import "errors"
 
 type Skin struct {
+	ID    int
 	Name  string
 	Price int
 	Image string
