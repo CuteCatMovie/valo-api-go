@@ -13,6 +13,10 @@ func main() {
 	}
 	defer db.Close()
 	log.Println("connected to mysql")
+	if err := fetchTiers(db); err != nil {
+		log.Fatal(err)
+	}
+	log.Println("tiers を取得した")
 	skins, err := fetchSkins(db)
 	if err != nil {
 		log.Fatal(err)

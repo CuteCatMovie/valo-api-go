@@ -4,11 +4,13 @@ DROP TABLE IF EXISTS skins;
 DROP TABLE IF EXISTS tiers;
 
 CREATE TABLE tiers (
-  id    INT PRIMARY KEY AUTO_INCREMENT,
-  uuid  CHAR(36)     NOT NULL UNIQUE,
-  name  VARCHAR(50)  NOT NULL,
-  color CHAR(8)      NOT NULL,
-  icon  VARCHAR(500) NOT NULL
+  id           INT PRIMARY KEY AUTO_INCREMENT,
+  uuid         CHAR(36)     NOT NULL UNIQUE,
+  name         VARCHAR(50)  NOT NULL,
+  display_name VARCHAR(100) NOT NULL,
+  tier_rank    INT          NOT NULL,
+  color        CHAR(8)      NOT NULL,
+  icon         VARCHAR(500) NOT NULL
 );
 
 CREATE TABLE skins (
