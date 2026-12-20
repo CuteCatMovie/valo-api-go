@@ -1,26 +1,31 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
 )
 
-func rootHandler(w http.ResponseWriter, r *http.Request) {
+type server struct {
+	db *sql.DB
+}
+
+func (s *server) rootHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintln(w, "Hello from Go")
 }
 
-func healthHandler(w http.ResponseWriter, r *http.Request) {
+func (s *server) healthHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintln(w, "ok")
 }
 
-func skinsHandler(w http.ResponseWriter, r *http.Request) {
+func (s *server) skinsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(allSkins())
 }
 
-func skinHandler(w http.ResponseWriter, r *http.Request) {
+func (s *server) skinHandler(w http.ResponseWriter, r *http.Request) {
 	// 1. URLから id を取る
 	id := r.PathValue("id")
 

@@ -20,10 +20,11 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Println("tiers を取得した")
-	http.HandleFunc("GET /", rootHandler)
-	http.HandleFunc("GET /health", healthHandler)
-	http.HandleFunc("GET /skins", skinsHandler)
-	http.HandleFunc("GET /skins/{id}", skinHandler)
+	srv := &server{db: db}
+	http.HandleFunc("GET /", srv.rootHandler)
+	http.HandleFunc("GET /health", srv.healthHandler)
+	http.HandleFunc("GET /skins", srv.skinsHandler)
+	http.HandleFunc("GET /skins/{id}", srv.skinHandler)
 
 	ln, err := net.Listen("tcp", ":8080")
 	if err := fetchSkinCatalog(db); err != nil {
