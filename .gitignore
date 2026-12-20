@@ -1,3 +1,6 @@
 valo-api
 tmp/
 .env
+dump.sql
+out.txt
+*.log
