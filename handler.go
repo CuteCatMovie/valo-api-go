@@ -3,7 +3,9 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 )
@@ -21,29 +23,34 @@ func (s *server) healthHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) skinsHandler(w http.ResponseWriter, r *http.Request) {
+	skins, err := allSkins(s.db)
+	if err != nil {
+		log.Printf("allSkins: %v", err)
+		http.Error(w, "サーバーエラー", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(allSkins())
+	json.NewEncoder(w).Encode(skins)
 }
 
 func (s *server) skinHandler(w http.ResponseWriter, r *http.Request) {
-	// 1. URLから id を取る
-	id := r.PathValue("id")
-
-	// 2. 数字に変換。失敗したら 400 で return
-	i, err := strconv.Atoi(id)
+	i, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "idが数字ではありません", http.StatusBadRequest)
 		return
 	}
 
-	// 3. findSkin(i) を呼ぶ。エラーが返ったら 404 で return
-	skin, err := findSkin(i)
-	if err != nil {
+	skin, err := findSkin(s.db, i)
+	if errors.Is(err, ErrSkinNotFound) {
 		http.Error(w, "見つかりません", http.StatusNotFound)
 		return
 	}
+	if err != nil {
+		log.Printf("findSkin(%d): %v", i, err)
+		http.Error(w, "サーバーエラー", http.StatusInternalServerError)
+		return
+	}
 
-	// 4. Content-Type を設定して skin をエンコード
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(skin)
 }

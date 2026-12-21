@@ -26,25 +26,3 @@ func openDB() (*sql.DB, error) {
 
 	return db, nil
 }
-func fetchSkins(db *sql.DB) ([]Skin, error) {
-	rows, err := db.Query("SELECT id, name, price, image FROM skins ORDER BY id")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var skins []Skin
-	for rows.Next() {
-		var s Skin
-		if err := rows.Scan(&s.ID, &s.Name, &s.Price, &s.Image); err != nil {
-			return nil, err
-		}
-		skins = append(skins, s)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-
-	return skins, nil
-}

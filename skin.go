@@ -1,27 +1,58 @@
 package main
 
-import "errors"
+import (
+	"database/sql"
+	"errors"
+)
 
 type Skin struct {
-	ID    int
-	Name  string
-	Price int
-	Image string
+	ID    int     `json:"id"`
+	UUID  string  `json:"uuid"`
+	Name  string  `json:"name"`
+	Image *string `json:"image"`
+	Video *string `json:"video"`
 }
 
 var ErrSkinNotFound = errors.New("スキンが見つかりません")
 
-func allSkins() []Skin {
-	return []Skin{
-		{Name: "ナノマイト ファントム", Price: 1275, Image: ""},
-		{Name: "ゼロファング ゴースト", Price: 1775, Image: ""},
+func allSkins(db *sql.DB) ([]Skin, error) {
+	rows, err := db.Query(`
+		SELECT id, uuid, name, image, video
+		FROM skins
+		ORDER BY id
+		LIMIT 100`)
+	if err != nil {
+		return nil, err
 	}
+	defer rows.Close()
+
+	skins := []Skin{}
+	for rows.Next() {
+		var s Skin
+		if err := rows.Scan(&s.ID, &s.UUID, &s.Name, &s.Image, &s.Video); err != nil {
+			return nil, err
+		}
+		skins = append(skins, s)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return skins, nil
 }
 
-func findSkin(i int) (Skin, error) {
-	skins := allSkins()
-	if i < 0 || i >= len(skins) {
+func findSkin(db *sql.DB, id int) (Skin, error) {
+	var s Skin
+	err := db.QueryRow(`
+		SELECT id, uuid, name, image, video
+		FROM skins
+		WHERE id = ?`, id).
+		Scan(&s.ID, &s.UUID, &s.Name, &s.Image, &s.Video)
+
+	if errors.Is(err, sql.ErrNoRows) {
 		return Skin{}, ErrSkinNotFound
 	}
-	return skins[i], nil
+	if err != nil {
+		return Skin{}, err
+	}
+	return s, nil
 }
