@@ -5,14 +5,18 @@ import (
 	"errors"
 )
 
+type Tier struct {
+	Name  string `json:"name"`
+	Color string `json:"color"`
+}
+
 type Skin struct {
-	ID        int     `json:"id"`
-	UUID      string  `json:"uuid"`
-	Name      string  `json:"name"`
-	Image     *string `json:"image"`
-	Video     *string `json:"video"`
-	TierName  *string `json:"tierName"`
-	TierColor *string `json:"tierColor"`
+	ID    int     `json:"id"`
+	UUID  string  `json:"uuid"`
+	Name  string  `json:"name"`
+	Image *string `json:"image"`
+	Video *string `json:"video"`
+	Tier  *Tier   `json:"tier"`
 }
 
 var ErrSkinNotFound = errors.New("スキンが見つかりません")
@@ -33,9 +37,13 @@ func allSkins(db *sql.DB) ([]Skin, error) {
 	skins := []Skin{}
 	for rows.Next() {
 		var s Skin
+		var tierName, tierColor *string
 		if err := rows.Scan(&s.ID, &s.UUID, &s.Name, &s.Image, &s.Video,
-			&s.TierName, &s.TierColor); err != nil {
+			&tierName, &tierColor); err != nil {
 			return nil, err
+		}
+		if tierName != nil && tierColor != nil {
+			s.Tier = &Tier{Name: *tierName, Color: *tierColor}
 		}
 		skins = append(skins, s)
 	}
@@ -47,19 +55,23 @@ func allSkins(db *sql.DB) ([]Skin, error) {
 
 func findSkin(db *sql.DB, id int) (Skin, error) {
 	var s Skin
+	var tierName, tierColor *string
 	err := db.QueryRow(`
 		SELECT s.id, s.uuid, s.name, s.image, s.video,
 		       t.display_name, t.color
 		FROM skins s
 		LEFT JOIN tiers t ON s.tier_id = t.id
 		WHERE s.id = ?`, id).
-		Scan(&s.ID, &s.UUID, &s.Name, &s.Image, &s.Video, &s.TierName, &s.TierColor)
+		Scan(&s.ID, &s.UUID, &s.Name, &s.Image, &s.Video, &tierName, &tierColor)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return Skin{}, ErrSkinNotFound
 	}
 	if err != nil {
 		return Skin{}, err
+	}
+	if tierName != nil && tierColor != nil {
+		s.Tier = &Tier{Name: *tierName, Color: *tierColor}
 	}
 	return s, nil
 }
