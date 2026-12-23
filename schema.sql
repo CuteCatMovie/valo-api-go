@@ -1,8 +1,20 @@
+SET FOREIGN_KEY_CHECKS = 0;
+
+DROP TABLE IF EXISTS daily_store_skins;
+DROP TABLE IF EXISTS daily_stores;
+DROP TABLE IF EXISTS wishlists;
+DROP TABLE IF EXISTS accessory_items;
+DROP TABLE IF EXISTS accessory_stores;
+DROP TABLE IF EXISTS account_devices;
+DROP TABLE IF EXISTS bundles;
+DROP TABLE IF EXISTS devices;
+DROP TABLE IF EXISTS accounts;
 DROP TABLE IF EXISTS skin_chromas;
 DROP TABLE IF EXISTS skin_levels;
 DROP TABLE IF EXISTS skins;
 DROP TABLE IF EXISTS tiers;
 
+SET FOREIGN_KEY_CHECKS = 1;
 CREATE TABLE tiers (
   id           INT PRIMARY KEY AUTO_INCREMENT,
   uuid         CHAR(36)     NOT NULL UNIQUE,
@@ -56,9 +68,9 @@ DROP TABLE IF EXISTS accounts;
 DROP TABLE IF EXISTS bundles;
 
 CREATE TABLE accounts (
-  id           INT PRIMARY KEY AUTO_INCREMENT,
-  identity_id  VARCHAR(100) NOT NULL UNIQUE,
-  riot_name    VARCHAR(100) NOT NULL,
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  access_token CHAR(64) NOT NULL UNIQUE,
+  riot_name VARCHAR(100) NOT NULL,
   auth_status  VARCHAR(20)  NOT NULL DEFAULT 'normal',
   push_enabled BOOLEAN      NOT NULL DEFAULT TRUE,
   updated_at   DATETIME     NULL,
