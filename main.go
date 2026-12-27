@@ -28,6 +28,7 @@ func main() {
 	http.HandleFunc("POST /accounts", srv.accountsHandler)
 	http.HandleFunc("GET /wishlists", srv.wishlistsHandler)
 	http.HandleFunc("POST /wishlists", srv.createWishlistHandler)
+	http.HandleFunc("DELETE /wishlists/skins/{skinId}", srv.deleteWishlistHandler)
 	ln, err := net.Listen("tcp", ":8080")
 	if err := fetchSkinCatalog(db); err != nil {
 		log.Fatal(err)

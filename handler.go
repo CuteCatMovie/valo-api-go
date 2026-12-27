@@ -156,3 +156,33 @@ func (s *server) wishlistsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(skins)
 }
+func (s *server) deleteWishlistHandler(w http.ResponseWriter, r *http.Request) {
+	a, err := s.authenticate(r)
+	if errors.Is(err, ErrUnauthorized) {
+		http.Error(w, "認証が必要です", http.StatusUnauthorized)
+		return
+	}
+	if err != nil {
+		log.Printf("authenticate: %v", err)
+		http.Error(w, "サーバーエラー", http.StatusInternalServerError)
+		return
+	}
+
+	skinID, err := strconv.Atoi(r.PathValue("skinId"))
+	if err != nil || skinID <= 0 {
+		http.Error(w, "skinIdが不正です", http.StatusBadRequest)
+		return
+	}
+
+	n, err := removeWishlist(s.db, a.ID, skinID)
+	if err != nil {
+		log.Printf("removeWishlist: %v", err)
+		http.Error(w, "サーバーエラー", http.StatusInternalServerError)
+		return
+	}
+	if n == 0 {
+		log.Printf("removeWishlist: account=%d skin=%d は登録されていなかった", a.ID, skinID)
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}

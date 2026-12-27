@@ -39,3 +39,12 @@ func listWishlists(db *sql.DB, accountID int) ([]Skin, error) {
 	}
 	return scanSkins(rows)
 }
+func removeWishlist(db *sql.DB, accountID, skinID int) (int64, error) {
+	res, err := db.Exec(`
+		DELETE FROM wishlists
+		WHERE account_id = ? AND skin_id = ?`, accountID, skinID)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
