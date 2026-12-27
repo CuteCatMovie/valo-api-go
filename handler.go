@@ -95,18 +95,36 @@ type addWishlistRequest struct {
 	SkinID int `json:"skinId"`
 }
 
-func (s *server) createWishlistHandler(w http.ResponseWriter, r *http.Request) {
-	a, err := s.authenticate(r)
-	if errors.Is(err, ErrUnauthorized) {
-		http.Error(w, "認証が必要です", http.StatusUnauthorized)
-		return
-	}
+func (s *server) wishlistsHandler(w http.ResponseWriter, r *http.Request, a Account) {
+	skins, err := listWishlists(s.db, a.ID)
 	if err != nil {
-		log.Printf("authenticate: %v", err)
+		log.Printf("listWishlists: %v", err)
 		http.Error(w, "サーバーエラー", http.StatusInternalServerError)
 		return
 	}
 
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(skins)
+}
+
+type authedHandler func(w http.ResponseWriter, r *http.Request, a Account)
+
+func (s *server) withAuth(next authedHandler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		a, err := s.authenticate(r)
+		if errors.Is(err, ErrUnauthorized) {
+			http.Error(w, "認証が必要です", http.StatusUnauthorized)
+			return
+		}
+		if err != nil {
+			log.Printf("authenticate: %v", err)
+			http.Error(w, "サーバーエラー", http.StatusInternalServerError)
+			return
+		}
+		next(w, r, a)
+	}
+}
+func (s *server) createWishlistHandler(w http.ResponseWriter, r *http.Request, a Account) {
 	var req addWishlistRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "JSONが壊れています", http.StatusBadRequest)
@@ -117,7 +135,7 @@ func (s *server) createWishlistHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = addWishlist(s.db, a.ID, req.SkinID)
+	err := addWishlist(s.db, a.ID, req.SkinID)
 	if errors.Is(err, ErrAlreadyWished) {
 		http.Error(w, "既に登録されています", http.StatusConflict)
 		return
@@ -134,40 +152,7 @@ func (s *server) createWishlistHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusCreated)
 }
-func (s *server) wishlistsHandler(w http.ResponseWriter, r *http.Request) {
-	a, err := s.authenticate(r)
-	if errors.Is(err, ErrUnauthorized) {
-		http.Error(w, "認証が必要です", http.StatusUnauthorized)
-		return
-	}
-	if err != nil {
-		log.Printf("authenticate: %v", err)
-		http.Error(w, "サーバーエラー", http.StatusInternalServerError)
-		return
-	}
-
-	skins, err := listWishlists(s.db, a.ID)
-	if err != nil {
-		log.Printf("listWishlists: %v", err)
-		http.Error(w, "サーバーエラー", http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(skins)
-}
-func (s *server) deleteWishlistHandler(w http.ResponseWriter, r *http.Request) {
-	a, err := s.authenticate(r)
-	if errors.Is(err, ErrUnauthorized) {
-		http.Error(w, "認証が必要です", http.StatusUnauthorized)
-		return
-	}
-	if err != nil {
-		log.Printf("authenticate: %v", err)
-		http.Error(w, "サーバーエラー", http.StatusInternalServerError)
-		return
-	}
-
+func (s *server) deleteWishlistHandler(w http.ResponseWriter, r *http.Request, a Account) {
 	skinID, err := strconv.Atoi(r.PathValue("skinId"))
 	if err != nil || skinID <= 0 {
 		http.Error(w, "skinIdが不正です", http.StatusBadRequest)
