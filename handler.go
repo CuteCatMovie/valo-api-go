@@ -134,3 +134,25 @@ func (s *server) createWishlistHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusCreated)
 }
+func (s *server) wishlistsHandler(w http.ResponseWriter, r *http.Request) {
+	a, err := s.authenticate(r)
+	if errors.Is(err, ErrUnauthorized) {
+		http.Error(w, "認証が必要です", http.StatusUnauthorized)
+		return
+	}
+	if err != nil {
+		log.Printf("authenticate: %v", err)
+		http.Error(w, "サーバーエラー", http.StatusInternalServerError)
+		return
+	}
+
+	skins, err := listWishlists(s.db, a.ID)
+	if err != nil {
+		log.Printf("listWishlists: %v", err)
+		http.Error(w, "サーバーエラー", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(skins)
+}

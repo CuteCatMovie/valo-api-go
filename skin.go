@@ -21,17 +21,7 @@ type Skin struct {
 
 var ErrSkinNotFound = errors.New("スキンが見つかりません")
 
-func allSkins(db *sql.DB) ([]Skin, error) {
-	rows, err := db.Query(`
-		SELECT s.id, s.uuid, s.name, s.image, s.video,
-		t.display_name, t.color
-		FROM skins s
-		LEFT JOIN tiers t ON s.tier_id = t.id
-		ORDER BY s.id
-		LIMIT 100`)
-	if err != nil {
-		return nil, err
-	}
+func scanSkins(rows *sql.Rows) ([]Skin, error) {
 	defer rows.Close()
 
 	skins := []Skin{}
@@ -51,6 +41,20 @@ func allSkins(db *sql.DB) ([]Skin, error) {
 		return nil, err
 	}
 	return skins, nil
+}
+
+func allSkins(db *sql.DB) ([]Skin, error) {
+	rows, err := db.Query(`
+		SELECT s.id, s.uuid, s.name, s.image, s.video,
+		       t.display_name, t.color
+		FROM skins s
+		LEFT JOIN tiers t ON s.tier_id = t.id
+		ORDER BY s.id
+		LIMIT 100`)
+	if err != nil {
+		return nil, err
+	}
+	return scanSkins(rows)
 }
 
 func findSkin(db *sql.DB, id int) (Skin, error) {

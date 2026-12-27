@@ -25,3 +25,17 @@ func addWishlist(db *sql.DB, accountID, skinID int) error {
 	}
 	return err
 }
+func listWishlists(db *sql.DB, accountID int) ([]Skin, error) {
+	rows, err := db.Query(`
+		SELECT s.id, s.uuid, s.name, s.image, s.video,
+		       t.display_name, t.color
+		FROM wishlists w
+		JOIN skins s ON w.skin_id = s.id
+		LEFT JOIN tiers t ON s.tier_id = t.id
+		WHERE w.account_id = ?
+		ORDER BY w.created_at DESC`, accountID)
+	if err != nil {
+		return nil, err
+	}
+	return scanSkins(rows)
+}
