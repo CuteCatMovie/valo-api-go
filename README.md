@@ -10,7 +10,6 @@ make up && make schema && make run
 ```
 
 `.env.example` には開発用のダミー値が入っている。`cp` するだけで動く。本番の値を使う場合は `.env` を編集する。`.env` は `.gitignore` で除外している。
-```
 
 ---
 
@@ -159,11 +158,45 @@ Goで作り直すと、この検証を誰もやってくれない。3案を比�
 | C | JWT + 有効期限 + リフレッシュ | 却下。署名・期限・リフレッシュ・失効の4つが増え、このプロジェクトの主題であるデータモデリングと層の分離が薄まる |
 
 採用した形。
-
 ```
 POST /accounts  →  { "accountId": 1, "accessToken": "<64文字のhex>" }
 以降             →  Authorization: Bearer <accessToken>
 ```
+
+```mermaid
+sequenceDiagram
+    participant C as iOSアプリ
+    participant M as withAuth
+    participant H as handler.go
+    participant D as account.go
+    participant DB as MySQL
+
+    Note over C,DB: 初回。アカウント作成
+    C->>H: POST /accounts
+    H->>D: createAccount(db, riotName)
+    D->>D: crypto/rand で32バイト → hex 64文字
+    D->>DB: INSERT INTO accounts
+    DB-->>D: id
+    D-->>H: Account
+    H-->>C: 201 accountId と accessToken
+
+    Note over C,DB: 2回目以降。トークンで認証
+    C->>M: POST /wishlists<br/>Authorization: Bearer xxx
+    M->>M: CutPrefix で "Bearer " を外す
+    M->>D: findAccountByToken(db, token)
+    D->>DB: SELECT ... WHERE access_token = ?
+    alt 一致する行がある
+        DB-->>D: id, riot_name
+        D-->>M: Account
+        M->>H: next(w, r, a)
+        H-->>C: 201 Created
+    else 無い
+        DB-->>D: sql.ErrNoRows
+        D-->>M: ErrUnauthorized
+        M-->>C: 401 Unauthorized
+    end
+```
+
 
 トークンは `crypto/rand` で32バイトを生成してhexにしている。**`math/rand` は使えない。** シードが分かれば次が予測できるため。importを間違えてもコンパイルは通り、動きもする。安全性だけが壊れる。
 
