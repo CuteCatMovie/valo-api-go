@@ -9,6 +9,9 @@ cp .env.example .env
 make up && make schema && make run
 ```
 
+`.env.example` には開発用のダミー値が入っている。`cp` するだけで動く。本番の値を使う場合は `.env` を編集する。`.env` は `.gitignore` で除外している。
+```
+
 ---
 
 ## なぜ作り直したか
